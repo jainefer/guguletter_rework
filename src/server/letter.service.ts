@@ -1,7 +1,9 @@
+import { after } from "next/server";
 import { cache } from "react";
 import { customAlphabet } from "nanoid";
 import { getAppUrl } from "@/lib/app-url";
 import { AppError } from "./errors";
+import { notifyNewLetter } from "./letter-mail";
 import { getSupabaseAdmin } from "./supabase-admin";
 import type { Letter } from "./types";
 import { ensureProfile } from "./user.service";
@@ -100,6 +102,21 @@ function assertNickname(nickname: string) {
   return trimmed;
 }
 
+/** 응답을 보낸 뒤 받는 사람에게 메일로 알린다. */
+function notifyReceiver(letter: Letter) {
+  const receiverId = letter.receiver_id;
+  if (!receiverId) return;
+  after(() =>
+    notifyNewLetter({
+      id: letter.id,
+      receiverId,
+      senderName: visibleSenderName(letter),
+      isAnonymous: letter.is_anonymous,
+      content: letter.content,
+    })
+  );
+}
+
 export async function createLetter(input: CreateLetterInput) {
   await ensureProfile(input.senderId);
   await assertSendRate(input.senderId);
@@ -150,6 +167,7 @@ export async function createLetter(input: CreateLetterInput) {
       .single();
 
     if (error) throw error;
+    notifyReceiver(letter);
     return {
       letter: toClientLetter(letter, "sent"),
       shareUrl: null as string | null,
@@ -189,6 +207,7 @@ export async function createLetter(input: CreateLetterInput) {
       .single();
 
     if (error) throw error;
+    notifyReceiver(letter);
     return {
       letter: toClientLetter(letter, "sent"),
       shareUrl: null as string | null,

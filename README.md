@@ -47,5 +47,6 @@ http://localhost:3000 에서 확인합니다. 서버가 떠 있는 상태에서 
    | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon(publishable) 키 |
    | `SUPABASE_SERVICE_ROLE_KEY` | service_role(secret) 키. 공개 금지 |
+   | `SMTP_USER`, `SMTP_PASS` | (선택) 쪽지 도착 알림 메일을 보낼 Gmail 주소와 앱 비밀번호. 공개 금지 |
 
 4. **로그인 주소**: Supabase의 Authentication → URL Configuration에서 Site URL을 `https://<도메인>`으로, Redirect URLs에 `https://<도메인>/**`을 추가합니다.

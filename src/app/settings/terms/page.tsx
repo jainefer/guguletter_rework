@@ -53,7 +53,7 @@ export default function TermsPage() {
             생성되는 닉네임·상태메시지·쪽지 내용·이용 기록이 수집됩니다.
           </TermsBlock>
           <TermsBlock title="2. 이용 목적">
-            회원 식별, 쪽지 전달, 서비스 운영·개선, 부정 이용 방지 및 고객
+            회원 식별, 쪽지 전달 및 도착 알림 메일 발송, 서비스 운영·개선, 부정 이용 방지 및 고객
             문의 대응에 이용합니다.
           </TermsBlock>
           <TermsBlock title="3. 보관 및 파기">
@@ -61,7 +61,7 @@ export default function TermsPage() {
             보관이 필요한 경우 해당 기간 동안 보관할 수 있습니다.
           </TermsBlock>
           <TermsBlock title="4. 제3자 제공">
-            서비스 제공을 위해 Supabase(인증·DB), 카카오(로그인) 등 필수
+            서비스 제공을 위해 Supabase(인증·DB), 카카오(로그인), Google(알림 메일 발송) 등 필수
             위탁·처리 업체에 최소한의 정보가 전달될 수 있습니다.
           </TermsBlock>
           <TermsBlock title="5. 문의">
