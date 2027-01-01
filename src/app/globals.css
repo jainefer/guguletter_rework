@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --font-sans: "Noto Sans KR Variable";
   --color-bg: #ffffff;
   --color-bg-content: #f5f3ed;
   --color-surface: #ffffff;

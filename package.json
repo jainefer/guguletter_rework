@@ -12,6 +12,7 @@
     "mock-kakao": "node scripts/mock-kakao.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/noto-sans-kr": "^6.0.2",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.110.1",
     "@tanstack/react-query": "^5.101.2",
