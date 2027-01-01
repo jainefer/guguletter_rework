@@ -1,3 +1,4 @@
+import { getSupabaseAdmin } from "@/server/supabase-admin";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
@@ -52,11 +53,20 @@ export async function GET(request: NextRequest) {
     }
   );
 
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
     console.error("[auth/callback] exchangeCodeForSession failed:", error.message);
     return NextResponse.redirect(`${redirectOrigin}/login?error=auth`);
+  }
+
+  // 예전 서비스 계정이 있으면 이어준다. 실패해도 로그인은 막지 않고 다음 로그인 때 다시 시도한다.
+  const { error: claimError } = await getSupabaseAdmin().rpc(
+    "claim_legacy_account",
+    { p_user: data.user.id }
+  );
+  if (claimError) {
+    console.error("[auth/callback] claim_legacy_account failed:", claimError.message);
   }
 
   return NextResponse.redirect(`${redirectOrigin}${next}`);

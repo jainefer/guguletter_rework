@@ -1,5 +1,6 @@
 // 로컬 통합 테스트: Supabase(로컬) + mock-kakao + Next 서버가 떠 있어야 한다.
 // 실행: npm run test:local
+import { createHash } from "node:crypto";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import "./load-env.mjs";
@@ -151,6 +152,35 @@ async function main() {
   check("페이지 200", pages.every((s) => s === 200), pages);
   const og = await (await http(`${APP}/u/${B.me.j.data.home_slug}`)).text();
   check("친구 홈 메타데이터에 닉네임", og.includes(`${B.me.j.data.nickname}에게`));
+
+  // 예전 계정 연결 (서버에 KAKAO_EMAIL_SCOPE=1 필요)
+  const sha = (s) => createHash("sha256").update(s).digest("hex");
+  const legacy = async (name) => {
+    const { data, error } = await admin.auth.admin.createUser({ email: `legacy-${sha(name).slice(0, 12)}@old.local`, user_metadata: { name: "예전닉" } });
+    if (error) throw error;
+    created.add(data.user.id);
+    const { data: p } = await admin.from("profiles").select("home_slug").eq("id", data.user.id).single();
+    const ins = await admin.from("legacy_accounts").insert({ user_id: data.user.id, email_hash: sha(`${sha(name).slice(0, 16)}@mock.local`) });
+    if (ins.error) throw ins.error;
+    await B.api("POST", "/letters", letter({ receiverId: data.user.id, content: "예전 쪽지" }));
+    return { id: data.user.id, slug: p.home_slug };
+  };
+  const contents = async (u) => (await u.api("GET", "/letters/received")).text.includes("예전 쪽지");
+  const E1 = await login("E" + run); // 새 사이트에 먼저 가입한 뒤 예전 계정이 연결되는 경우
+  const old = await legacy("E" + run);
+  const E2 = await login("E" + run);
+  check("예전 계정 연결: 닉네임·홈 주소·쪽지", E2.id === E1.id && E2.me.j.data.home_slug === old.slug && E2.me.j.data.nickname === "예전닉" && (await contents(E2)), E2.me);
+  check("예전 계정은 정리됨", (await admin.from("profiles").select("id").eq("id", old.id)).data.length === 0 && (await admin.from("legacy_accounts").select("user_id").eq("user_id", old.id)).data.length === 0);
+  check("다시 로그인해도 유지", (await login("E" + run)).me.j.data.home_slug === old.slug);
+  const un = await legacy("미인증" + run);
+  const U = await login("미인증" + run);
+  check("미인증 이메일은 연결 안 됨", U.me.j.data.home_slug !== un.slug && !(await contents(U)), U.me);
+  const rpc = await Promise.all([ANON, C.token].flatMap((t) => [
+    rest(t, "rpc/claim_legacy_account", { method: "POST", body: JSON.stringify({ p_user: C.id }) }),
+    rest(t, "rpc/merge_account", { method: "POST", body: JSON.stringify({ p_old: B.id, p_new: C.id }) }),
+    rest(t, "legacy_accounts?select=*"),
+  ]));
+  check("계정 연결 기능 직접 호출 차단", rpc.every((s) => s === 401 || s === 403), rpc);
 
   // 탈퇴
   const wl = await W.api("POST", "/letters", letter({ receiverId: B.id, senderNickname: "탈퇴자" }));

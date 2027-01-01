@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 /**
  * 카카오 로그인 시작.
  * Supabase는 카카오에 account_email을 항상 요청하는데, 비즈 앱이 아니면 이 권한이 없어
- * KOE205로 실패한다. 이 서비스는 이메일을 쓰지 않으므로 닉네임만 요청하도록 바꿔 보낸다.
+ * KOE205로 실패한다. 그래서 기본은 닉네임만 요청하고, 카카오에서 이메일 동의항목을 켠 뒤
+ * KAKAO_EMAIL_SCOPE=1을 설정하면 예전 계정 연결에 쓸 이메일도 요청한다.
  */
 export async function GET(request: NextRequest) {
   const { origin, searchParams } = request.nextUrl;
@@ -27,7 +28,12 @@ export async function GET(request: NextRequest) {
     if (!location) throw new Error(`authorize responded ${response.status}`);
 
     const kakaoUrl = new URL(location);
-    kakaoUrl.searchParams.set("scope", "profile_nickname");
+    kakaoUrl.searchParams.set(
+      "scope",
+      process.env.KAKAO_EMAIL_SCOPE === "1"
+        ? "profile_nickname account_email"
+        : "profile_nickname"
+    );
     return NextResponse.redirect(kakaoUrl);
   } catch (error) {
     console.error("[auth/kakao]", error);

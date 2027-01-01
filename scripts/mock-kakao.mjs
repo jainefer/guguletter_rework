@@ -6,14 +6,15 @@ http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://localhost");
   const json = (o) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(o)); };
   if (u.pathname === "/oauth/authorize") {
-    // 비즈 앱이 아닌 카카오 앱처럼 이메일 권한 요청은 거부한다
-    if (u.searchParams.get("scope")?.includes("account_email")) { res.statusCode = 400; return res.end("KOE205"); }
+    const withEmail = u.searchParams.get("scope")?.includes("account_email") ?? false;
+    // MOCK_KAKAO_NO_EMAIL=1: 비즈 앱이 아닌 카카오 앱처럼 이메일 권한 요청을 거부한다
+    if (withEmail && process.env.MOCK_KAKAO_NO_EMAIL === "1") { res.statusCode = 400; return res.end("KOE205"); }
     const name = u.searchParams.get("name");
     const back = u.searchParams.get("redirect_uri") ?? "";
     if (!back.startsWith("http://127.0.0.1:54321/")) { res.statusCode = 400; return res.end("bad redirect_uri"); }
     if (name) {
       const r = new URL(back);
-      r.searchParams.set("code", Buffer.from(name).toString("base64url"));
+      r.searchParams.set("code", Buffer.from(JSON.stringify({ name, withEmail })).toString("base64url"));
       r.searchParams.set("state", u.searchParams.get("state") ?? "");
       res.writeHead(302, { location: r.href }); return res.end();
     }
@@ -28,10 +29,12 @@ http.createServer(async (req, res) => {
     return json({ access_token: new URLSearchParams(b).get("code"), token_type: "bearer", expires_in: 3600 });
   }
   if (u.pathname === "/v2/user/me") {
-    const name = Buffer.from((req.headers.authorization ?? "").replace(/^Bearer /i, ""), "base64url").toString();
+    const { name, withEmail } = JSON.parse(Buffer.from((req.headers.authorization ?? "").replace(/^Bearer /i, ""), "base64url").toString());
     const h = createHash("sha256").update(name).digest("hex");
     return json({ id: parseInt(h.slice(0, 10), 16), kakao_account: {
-      profile: { nickname: name } } });
+      profile: { nickname: name },
+      // 이름이 "미인증"으로 시작하면 인증되지 않은 이메일로 응답한다
+      ...(withEmail && { email: `${h.slice(0, 16)}@mock.local`, is_email_valid: true, is_email_verified: !name.startsWith("미인증") }) } });
   }
   res.statusCode = 404; res.end();
 }).listen(54390, "0.0.0.0", () => console.log("mock kakao :54390"));
