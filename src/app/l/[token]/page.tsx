@@ -1,58 +1,53 @@
-"use client";
-
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { apiFetch, ApiError } from "@/lib/api-client";
-import { createClient } from "@/lib/supabase/client";
-import { redirectToOnboarding } from "@/lib/auth-redirect";
+import type { Metadata } from "next";
 import { ErrorState } from "@/components/common/ErrorState";
-import type { Letter } from "@/types";
+import { createClient } from "@/lib/supabase/server";
+import { getLetterPreview } from "@/server/letter.service";
+import { ClaimLetter } from "./ClaimLetter";
+import { LockedLetter } from "./LockedLetter";
 
-export default function ClaimLetterPage() {
-  const params = useParams<{ token: string }>();
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+type Props = { params: Promise<{ token: string }> };
 
-  useEffect(() => {
-    async function claim() {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { token } = await params;
+  const preview = await getLetterPreview(token).catch(() => null);
+  const title = !preview
+    ? "쪽지가 도착했어요"
+    : preview.senderName === "익명"
+      ? "익명의 친구가 쪽지를 보냈어요"
+      : `${preview.senderName}님이 쪽지를 보냈어요`;
+  const description = "눌러서 쪽지를 열어보세요 - 구구레터";
+  const image = {
+    url: "/images/og-letter.png",
+    width: 1200,
+    height: 630,
+    alt: "쪽지가 도착했어요",
+  };
 
-      if (!user) {
-        redirectToOnboarding(router, "MESSAGE_READ", `/l/${params.token}`);
-        return;
-      }
+  return {
+    title,
+    description,
+    robots: { index: false, follow: false },
+    openGraph: { title, description, images: [image] },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image.url],
+    },
+  };
+}
 
-      try {
-        const res = await apiFetch<{
-          data: Letter;
-          view?: "received" | "sent";
-        }>(`/letters/claim/${params.token}`, { method: "POST" });
-        if (res.view === "sent") {
-          router.replace(`/letters/sent/${res.data.id}`);
-          return;
-        }
-        router.replace(`/letters/received/${res.data.id}`);
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 403) {
-          setError("접근 할 수 없는 화면이에요");
-        } else if (e instanceof ApiError && e.status === 404) {
-          setError("존재하지 않는 쪽지예요");
-        } else {
-          setError("쪽지를 불러오지 못했어요.");
-        }
-      }
-    }
-    claim();
-  }, [params.token, router]);
+export default async function LetterLinkPage({ params }: Props) {
+  const { token } = await params;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) return <ClaimLetter token={token} />;
 
-  if (error) {
-    return <ErrorState title={error} homeHref="/home" />;
+  const preview = await getLetterPreview(token);
+  if (!preview) {
+    return <ErrorState title="존재하지 않는 쪽지예요" homeHref="/" />;
   }
-
-  return (
-    <main className="min-h-screen bg-[var(--color-bg)]" aria-busy="true" />
-  );
+  return <LockedLetter token={token} senderName={preview.senderName} />;
 }

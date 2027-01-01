@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { customAlphabet } from "nanoid";
 import { getAppUrl } from "@/lib/app-url";
 import { AppError } from "./errors";
@@ -26,7 +27,9 @@ export type CreateLetterInput = {
 const ANONYMOUS_NAME = "익명";
 const SEND_LIMIT_PER_MINUTE = 10;
 
-function visibleSenderName(letter: Letter) {
+function visibleSenderName(
+  letter: Pick<Letter, "is_anonymous" | "sender_nickname">
+) {
   return letter.is_anonymous ? ANONYMOUS_NAME : letter.sender_nickname;
 }
 
@@ -518,6 +521,25 @@ export async function getSentLetter(userId: string, letterId: string) {
     is_opened: Boolean(data.read_at) || data.delivery_type === "direct",
   };
 }
+
+/** 로그인 전 링크 화면용. 보낸 사람 이름만 내보내고 쪽지 내용은 조회하지도 않는다. */
+export const getLetterPreview = cache(async (token: string) => {
+  const { data: link, error: linkError } = await getSupabaseAdmin()
+    .from("letter_links")
+    .select("letter_id")
+    .eq("token", token)
+    .maybeSingle();
+  if (linkError) throw linkError;
+  if (!link) return null;
+
+  const { data: letter, error } = await getSupabaseAdmin()
+    .from("letters")
+    .select("sender_nickname, is_anonymous")
+    .eq("id", link.letter_id)
+    .maybeSingle();
+  if (error) throw error;
+  return letter ? { senderName: visibleSenderName(letter) } : null;
+});
 
 export type ClaimLetterResult = {
   view: "received" | "sent";

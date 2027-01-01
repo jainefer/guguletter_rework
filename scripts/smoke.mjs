@@ -93,6 +93,19 @@ async function main() {
   const p2 = await A.api("GET", `/letters/received?limit=1&cursor=${encodeURIComponent(p1.j.data.nextCursor)}`);
   check("페이지네이션", p2.s === 200 && p2.j.data.items.length === 1 && p2.j.data.items[0].id !== p1.j.data.items[0].id, p2);
 
+  // 로그인 전 링크 화면
+  const secret = `비밀내용${run}`;
+  const locked = await Promise.all([false, true].map(async (isAnonymous) => {
+    const l = await L.api("POST", "/letters", letter({ entryPath: "sender_home", receiverNickname: "받는이름", senderNickname: "실명L", content: secret, isAnonymous }));
+    const html = await (await http(`${APP}/l/${l.j.data.shareUrl.split("/l/")[1]}`)).text();
+    return { html, id: l.j.data.letter.id };
+  }));
+  check("링크 화면: 보낸 사람만 표시", locked[0].html.includes("실명L님이 쪽지를 보냈어요") && locked[0].html.includes("og-letter.png") && locked[0].html.includes("로그인하고 쪽지 보기"));
+  check("링크 화면: 내용·받는 이름·id 비노출", locked.every(({ html, id }) => ![secret, "받는이름", L.id, id].some((x) => html.includes(x))));
+  check("링크 화면: 익명 이름 비노출", !locked[1].html.includes("실명L") && locked[1].html.includes("익명의 친구가"));
+  check("링크 화면만 열면 수령되지 않음", (await L.api("GET", `/letters/sent/${locked[0].id}`)).j.data.is_claimed === false);
+  check("없는 링크 안내", (await (await http(`${APP}/l/nope`)).text()).includes("존재하지 않는 쪽지예요"));
+
   // 링크 쪽지 동시 수령
   const races = await Promise.all(Array.from({ length: 5 }, async () => {
     const l = await A.api("POST", "/letters", letter({ entryPath: "sender_home", receiverNickname: "친구" }));
