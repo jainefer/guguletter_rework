@@ -6,6 +6,8 @@ http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://localhost");
   const json = (o) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(o)); };
   if (u.pathname === "/oauth/authorize") {
+    // 비즈 앱이 아닌 카카오 앱처럼 이메일 권한 요청은 거부한다
+    if (u.searchParams.get("scope")?.includes("account_email")) { res.statusCode = 400; return res.end("KOE205"); }
     const name = u.searchParams.get("name");
     const back = u.searchParams.get("redirect_uri") ?? "";
     if (!back.startsWith("http://127.0.0.1:54321/")) { res.statusCode = 400; return res.end("bad redirect_uri"); }
@@ -29,8 +31,7 @@ http.createServer(async (req, res) => {
     const name = Buffer.from((req.headers.authorization ?? "").replace(/^Bearer /i, ""), "base64url").toString();
     const h = createHash("sha256").update(name).digest("hex");
     return json({ id: parseInt(h.slice(0, 10), 16), kakao_account: {
-      profile: { nickname: name }, email: `${h.slice(0, 12)}@example.com`,
-      is_email_valid: true, is_email_verified: true } });
+      profile: { nickname: name } } });
   }
   res.statusCode = 404; res.end();
 }).listen(54390, "0.0.0.0", () => console.log("mock kakao :54390"));

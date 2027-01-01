@@ -1,4 +1,4 @@
-project_id = "guguletter-local"
+project_id = "guguletter"
 
 [api]
 enabled = true
@@ -6,7 +6,7 @@ port = 54321
 
 [db]
 port = 54322
-major_version = 15
+major_version = 17
 
 [auth]
 enabled = true
@@ -16,6 +16,7 @@ additional_redirect_urls = ["http://localhost:3000/auth/callback", "http://local
 # 로컬 전용 가짜 카카오 (scripts/mock-kakao.mjs). 운영에 `supabase config push` 하지 말 것
 [auth.external.kakao]
 enabled = true
+email_optional = true
 client_id = "local-kakao"
 secret = "local-kakao-secret"
 url = "http://host.docker.internal:54390"

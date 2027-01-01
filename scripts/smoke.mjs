@@ -27,11 +27,6 @@ async function login(name) {
     getAll: () => [...jar].map(([name, value]) => ({ name, value })),
     setAll: (cs) => cs.forEach((c) => jar.set(c.name, c.value)),
   } });
-  const { data } = await sb.auth.signInWithOAuth({ provider: "kakao", options: { skipBrowserRedirect: true, redirectTo: `${APP}/auth/callback?next=/home` } });
-  await new Promise((r) => setTimeout(r, 50));
-  let r = await http(data.url);
-  r = await http(`${r.headers.get("location")}&name=${encodeURIComponent(name)}`);
-  r = await http(r.headers.get("location"));
   const u = { jar, name };
   u.fetch = async (path, o = {}) => {
     const res = await http(path.startsWith("http") ? path : APP + path, { ...o, headers: { ...o.headers, cookie: [...jar].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("; ") } });
@@ -46,6 +41,9 @@ async function login(name) {
     const text = await res.text();
     return { s: res.status, j: text ? JSON.parse(text) : null, text };
   };
+  let r = await u.fetch("/auth/kakao?next=/home");
+  r = await http(`${r.headers.get("location")}&name=${encodeURIComponent(name)}`);
+  r = await http(r.headers.get("location"));
   const cb = await u.fetch(r.headers.get("location"));
   const { data: s } = await sb.auth.getSession();
   if (!s.session) throw new Error(`login failed: ${cb.status} ${cb.headers.get("location")}`);

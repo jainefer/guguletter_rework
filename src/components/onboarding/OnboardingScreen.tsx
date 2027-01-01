@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useDraftStore } from "@/lib/draft-store";
 import { track } from "@/lib/analytics";
+import { startKakaoLogin } from "@/lib/kakao-login";
 import { KakaoButton } from "@/components/ui/Button";
 
 const SLIDES = [
@@ -76,15 +77,7 @@ export function OnboardingScreen() {
       entry_path: path,
     });
 
-    const supabase = createClient();
-    const callbackUrl = new URL("/auth/callback", window.location.origin);
-    callbackUrl.searchParams.set("next", target);
-    await supabase.auth.signInWithOAuth({
-      provider: "kakao",
-      options: {
-        redirectTo: callbackUrl.toString(),
-      },
-    });
+    startKakaoLogin(target);
   }
 
   return (

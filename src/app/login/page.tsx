@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useDraftStore } from "@/lib/draft-store";
 import { track } from "@/lib/analytics";
+import { startKakaoLogin } from "@/lib/kakao-login";
 import { KakaoButton } from "@/components/ui/Button";
 import { Suspense } from "react";
 
@@ -35,15 +36,7 @@ function LoginContent() {
     setAuthContext(path, returnUrl ?? "/home");
     track("login_start", { login_type: "KAKAO", entry_path: path });
 
-    const supabase = createClient();
-    const callbackUrl = new URL("/auth/callback", window.location.origin);
-    callbackUrl.searchParams.set("next", returnUrl ?? "/home");
-    await supabase.auth.signInWithOAuth({
-      provider: "kakao",
-      options: {
-        redirectTo: callbackUrl.toString(),
-      },
-    });
+    startKakaoLogin(returnUrl ?? "/home");
   }
 
   const error = searchParams.get("error");

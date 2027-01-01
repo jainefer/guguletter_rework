@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { createClient } from "@/lib/supabase/client";
 import { useDraftStore } from "@/lib/draft-store";
 import { track } from "@/lib/analytics";
+import { startKakaoLogin } from "@/lib/kakao-login";
 import { KakaoButton } from "@/components/ui/Button";
 import type { EntryPath } from "@/types";
 
@@ -33,18 +33,7 @@ export function LoginModal({
       entry_path: entryPath,
     });
 
-    const supabase = createClient();
-    const appUrl = window.location.origin;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "kakao",
-      options: {
-        redirectTo: `${appUrl}/auth/callback`,
-      },
-    });
-
-    if (error) {
-      console.error(error);
-    }
+    startKakaoLogin(returnUrl);
   }
 
   return (

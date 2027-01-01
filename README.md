@@ -39,7 +39,7 @@ http://localhost:3000 에서 확인합니다. 서버가 떠 있는 상태에서 
    npx supabase db push --remote
    ```
    `supabase/config.toml`은 로컬 전용이므로 `supabase config push`는 실행하지 마세요.
-2. **카카오**: [Kakao Developers](https://developers.kakao.com)에서 앱을 만들고 카카오 로그인을 켠 뒤, Redirect URI에 `https://<프로젝트 ID>.supabase.co/auth/v1/callback`을 등록합니다. REST API 키와 Client Secret을 Supabase의 Authentication → Providers → Kakao에 입력합니다.
+2. **카카오**: [Kakao Developers](https://developers.kakao.com)에서 앱을 만들고 카카오 로그인을 켠 뒤, Redirect URI에 `https://<프로젝트 ID>.supabase.co/auth/v1/callback`을 등록합니다. 동의항목은 **닉네임**만 사용으로 설정합니다. REST API 키와 Client Secret을 Supabase의 Authentication → Providers → Kakao에 입력하고 **Allow users without an email**을 켭니다. (앱이 닉네임만 요청하므로 비즈 앱 전환이 필요 없습니다.)
 3. **Vercel**: `vercel.json`의 `regions`를 Supabase 프로젝트와 가까운 리전으로 맞추고(현재 서울 `icn1`), 저장소를 Import한 뒤 아래 환경변수를 넣습니다.
 
    | 이름 | 값 |
