@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { queryKeys } from "@/lib/queries";
 
 /**
- * 받은 쪽지 변경 시 홈 리스트/프로필을 invalidate. (보낸 쪽지는 30초 간격 갱신)
+ * 받은 쪽지 변경 시 홈 리스트/프로필을 invalidate. (보낸 쪽지는 2분 간격 갱신)
  * Realtime이 비활성이면 무시되고, refetchOnWindowFocus / interval 폴백에 의존한다.
  */
 export function useLettersRealtime(userId: string | undefined, enabled: boolean) {

@@ -42,7 +42,7 @@ export function useLetters(tab: "received" | "sent", enabled = true) {
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled,
     refetchOnWindowFocus: true,
-    refetchInterval: enabled ? 30_000 : false,
+    refetchInterval: enabled ? 120_000 : false,
     staleTime: 15_000,
   });
 }
