@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { trackLoginComplete } from "@/lib/login-tracking";
 import { loadPostHog, isPostHogEnabled } from "@/lib/posthog";
 
 /** 라우트 변경마다 $pageview 캡처 (App Router 수동 방식) */
@@ -32,6 +33,7 @@ function PostHogIdentify() {
         if (session?.user) {
           // 이메일 등 개인정보는 보내지 않고 사용자 ID로만 구분한다
           ph.identify(session.user.id);
+          trackLoginComplete();
         } else if (event === "SIGNED_OUT") {
           ph.reset();
         }

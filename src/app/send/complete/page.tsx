@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { BottomNav, mainTabPaddingClass } from "@/components/layout/BottomNav";
 import { GuideTooltip } from "@/components/common/GuideTooltip";
 import { toast } from "@/components/common/Toast";
+import { track } from "@/lib/analytics";
 import { FigmaImage } from "@/components/ui/FigmaImage";
 
 function CompleteContent() {
@@ -21,6 +22,7 @@ function CompleteContent() {
   async function copyLink() {
     if (!shareUrl || copying) return;
     setCopying(true);
+    track("home_letter_send_link_copy_click");
     toast("링크를 복사하고 있어요", { variant: "loading" });
     try {
       await navigator.clipboard.writeText(shareUrl);

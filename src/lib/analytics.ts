@@ -7,7 +7,10 @@ export function track(event: string, payload: AnalyticsPayload = {}) {
 
   if (isPostHogEnabled) {
     // 로드 완료를 보장한 뒤 캡처 (초기 이벤트 유실 방지)
-    loadPostHog().then((ph) => ph?.capture(event, payload));
+    // 모아 보내지 않고 바로 전송 (카카오 로그인처럼 곧바로 페이지를 떠나도 유실되지 않도록)
+    loadPostHog().then((ph) =>
+      ph?.capture(event, payload, { send_instantly: true })
+    );
     return;
   }
 

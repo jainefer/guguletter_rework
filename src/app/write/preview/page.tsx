@@ -96,6 +96,7 @@ export default function WritePreviewPage() {
       track("card_write_complete", {
         letter_id: res.data.letter.id,
         entry_path: entryPath,
+        is_reply: Boolean(draft.replyToLetterId),
       });
 
       clearDraft();

@@ -48,5 +48,7 @@ http://localhost:3000 에서 확인합니다. 서버가 떠 있는 상태에서 
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon(publishable) 키 |
    | `SUPABASE_SERVICE_ROLE_KEY` | service_role(secret) 키. 공개 금지 |
    | `SMTP_USER`, `SMTP_PASS` | (선택) 쪽지 도착 알림 메일을 보낼 Gmail 주소와 앱 비밀번호. 공개 금지 |
+   | `NEXT_PUBLIC_POSTHOG_KEY` | (선택) PostHog 프로젝트 키 (`phc_`) |
+   | `CRON_SECRET` | (선택) 매일 00:05(한국 시간)쯤 가입자·쪽지 합계를 PostHog로 보낼 때 쓰는 임의의 비밀값. 공개 금지 |
 
 4. **로그인 주소**: Supabase의 Authentication → URL Configuration에서 Site URL을 `https://<도메인>`으로, Redirect URLs에 `https://<도메인>/**`을 추가합니다.

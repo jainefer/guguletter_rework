@@ -70,13 +70,15 @@ export function WriteLetterForm({
   const [focused, setFocused] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const inputTracked = useRef(false);
 
   useEffect(() => {
     track("card_write_start", {
       receiver_id: receiverId,
       entry_path: entryPath === "receiver_home" ? "home_link" : "direct_url",
+      is_reply: Boolean(replyToLetterId),
     });
-  }, [receiverId, entryPath]);
+  }, [receiverId, entryPath, replyToLetterId]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -114,6 +116,16 @@ export function WriteLetterForm({
   const buttonLabel =
     submitLabel ??
     (guestFriendHome ? "카카오로 로그인하고 쪽지 보내기" : "쪽지 보내기");
+
+  function changeContent(value: string) {
+    setContent(value);
+    if (inputTracked.current || !value.trim()) return;
+    inputTracked.current = true;
+    track("card_input_start", {
+      entry_path: entryPath === "receiver_home" ? "home_link" : "direct_url",
+      is_reply: Boolean(replyToLetterId),
+    });
+  }
 
   function focusContent() {
     setFocused(true);
@@ -278,7 +290,7 @@ export function WriteLetterForm({
           ref={textareaRef}
           value={content}
           maxLength={200}
-          onChange={(e) => setContent(e.target.value)}
+          onChange={(e) => changeContent(e.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={(e) => {
             if (!e.target.value.trim()) setFocused(false);
