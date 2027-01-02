@@ -1,25 +1,19 @@
 "use client";
 
-import { Suspense, useEffect, type ReactNode } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { loadPostHog, isPostHogEnabled } from "@/lib/posthog";
 
 /** 라우트 변경마다 $pageview 캡처 (App Router 수동 방식) */
 function PostHogPageview() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
     if (!pathname) return;
-    loadPostHog().then((ph) => {
-      if (!ph) return;
-      let url = window.origin + pathname;
-      const qs = searchParams?.toString();
-      if (qs) url += `?${qs}`;
-      ph.capture("$pageview", { $current_url: url });
-    });
-  }, [pathname, searchParams]);
+    const url = window.origin + pathname;
+    loadPostHog().then((ph) => ph?.capture("$pageview", { $current_url: url }));
+  }, [pathname]);
 
   return null;
 }
@@ -36,9 +30,8 @@ function PostHogIdentify() {
       loadPostHog().then((ph) => {
         if (!ph) return;
         if (session?.user) {
-          ph.identify(session.user.id, {
-            email: session.user.email ?? undefined,
-          });
+          // 이메일 등 개인정보는 보내지 않고 사용자 ID로만 구분한다
+          ph.identify(session.user.id);
         } else if (event === "SIGNED_OUT") {
           ph.reset();
         }
@@ -53,15 +46,13 @@ function PostHogIdentify() {
 
 export function PostHogProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
-    // 마운트 시 즉시 로드/초기화(autocapture 시작)
+    // 마운트 시 즉시 로드/초기화
     loadPostHog();
   }, []);
 
   return (
     <>
-      <Suspense fallback={null}>
-        <PostHogPageview />
-      </Suspense>
+      <PostHogPageview />
       <PostHogIdentify />
       {children}
     </>

@@ -61,7 +61,7 @@ export default function TermsPage() {
             보관이 필요한 경우 해당 기간 동안 보관할 수 있습니다.
           </TermsBlock>
           <TermsBlock title="4. 제3자 제공">
-            서비스 제공을 위해 Supabase(인증·DB), 카카오(로그인), Google(알림 메일 발송) 등 필수
+            서비스 제공을 위해 Supabase(인증·DB), 카카오(로그인), Google(알림 메일 발송), PostHog(이용 통계 분석, 미국 서버) 등
             위탁·처리 업체에 최소한의 정보가 전달될 수 있습니다.
           </TermsBlock>
           <TermsBlock title="5. 문의">
